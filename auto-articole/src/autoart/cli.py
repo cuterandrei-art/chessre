@@ -16,6 +16,7 @@ import argparse
 import sys
 
 from . import review, storage
+from .autopilot import run_once
 from .config import load_config
 from .models import STATUS_APPROVED, Draft
 from .scheduler import run_batch
@@ -59,6 +60,23 @@ def cmd_batch(args) -> int:
     print(f"\nGenerate {len(drafts)} draft-uri:")
     for d in drafts:
         _print_draft(d)
+    return 0
+
+
+def cmd_auto(args) -> int:
+    cfg = load_config(args.config)
+    print("Pilot automat: caut un subiect de actualitate, scriu articolul...")
+    if args.publish:
+        print("  (voi incerca sa si postez automat)")
+    draft = run_once(cfg, publish=args.publish)
+    print()
+    _print_draft(draft)
+    if draft.published:
+        for name, res in draft.published.items():
+            marker = "OK" if res.get("ok") else "ESUAT"
+            print(f"[{name}] {marker}: {res.get('detail', '')}")
+    elif not args.publish:
+        print(f"\nAproba si publica din dashboard sau: autoart approve {draft.id}")
     return 0
 
 
@@ -121,6 +139,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("batch", help="Genereaza mai multe draft-uri (pentru cron)").set_defaults(
         func=cmd_batch
     )
+
+    au = sub.add_parser("auto", help="Pilot automat: gaseste subiect, scrie (si optional posteaza)")
+    au.add_argument("--publish", action="store_true", help="Posteaza automat dupa scriere")
+    au.set_defaults(func=cmd_auto)
 
     sub.add_parser("list", help="Listeaza draft-urile").set_defaults(func=cmd_list)
 

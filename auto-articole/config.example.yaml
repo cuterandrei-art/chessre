@@ -66,3 +66,9 @@ dashboard:
 batch:
   count: 1              # cate draft-uri pe rulare
   avoid_recent: 20      # evita subiectele/titlurile ultimelor N articole
+
+# Pilot automat: AI-ul cauta singur subiecte de actualitate, scrie si (optional) posteaza.
+autopilot:
+  # ATENTIE: true = posteaza automat, FARA aprobare umana. Riscant pentru politica.
+  # Lasa false ca sa ramana pe "scrie automat, dar eu aprob".
+  auto_publish: false

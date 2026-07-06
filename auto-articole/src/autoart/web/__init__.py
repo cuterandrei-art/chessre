@@ -46,6 +46,20 @@ def _run_generate(cfg, topic: str) -> None:
         with _lock:
             _jobs["running"] -= 1
 
+
+def _run_auto(cfg) -> None:
+    """Pilot automat din dashboard: gaseste subiect + scrie (fara postare)."""
+    from ..autopilot import run_once
+    try:
+        run_once(cfg, publish=False)
+    except Exception as exc:  # noqa: BLE001
+        log.error("Pilot automat esuat: %s", exc)
+        with _lock:
+            _jobs["errors"].append(str(exc))
+    finally:
+        with _lock:
+            _jobs["running"] -= 1
+
 BASE = """
 <!doctype html><html lang="ro"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -81,6 +95,9 @@ LIST = """
     <input name="topic" placeholder="Subiect (optional — altfel alege singur)"
            style="width:100%;box-sizing:border-box;margin:8px 0">
     <button class="b-publish">Genereaza</button>
+  </form>
+  <form method="post" action="{{url_for('do_auto')}}" style="margin-top:10px">
+    <button class="b-approve">🔎 Gaseste subiect de actualitate + scrie</button>
   </form>
 </div>
 {% if generating %}<div class="card">⏳ Se genereaza un articol... pagina se reincarca singura.</div>{% endif %}
@@ -203,6 +220,14 @@ def create_app() -> Flask:
         with _lock:
             _jobs["running"] += 1
         threading.Thread(target=_run_generate, args=(cfg, topic), daemon=True).start()
+        return redirect(url_for("index"))
+
+    @app.route("/auto", methods=["POST"])
+    @protected
+    def do_auto():
+        with _lock:
+            _jobs["running"] += 1
+        threading.Thread(target=_run_auto, args=(cfg,), daemon=True).start()
         return redirect(url_for("index"))
 
     @app.route("/d/<draft_id>")

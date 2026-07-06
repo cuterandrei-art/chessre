@@ -42,6 +42,7 @@ class Config:
     image_host: dict[str, Any] = field(default_factory=dict)
     dashboard: dict[str, Any] = field(default_factory=dict)
     batch: dict[str, Any] = field(default_factory=dict)
+    autopilot: dict[str, Any] = field(default_factory=dict)
 
     @property
     def platforms(self) -> list[str]:

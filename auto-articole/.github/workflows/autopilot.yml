@@ -1,0 +1,31 @@
+# PILOT AUTOMAT COMPLET: gaseste subiect de actualitate -> scrie -> POSTEAZA.
+# Ruleaza doar daca il pornesti manual (workflow_dispatch) sau activezi cron-ul.
+#
+# ATENTIE: posteaza fara aprobare umana. Pentru asta trebuie:
+#   - secretele: ANTHROPIC_API_KEY, IG_ACCESS_TOKEN, IG_BUSINESS_ACCOUNT_ID, IMGBB_API_KEY
+#   - in config.yaml:  autopilot.auto_publish: true
+# Recomandat doar dupa ce ai testat destul si ai incredere in rezultate.
+name: Autopilot (posteaza automat)
+
+on:
+  workflow_dispatch: {}
+  # Decomenteaza ca sa ruleze automat (aici: zilnic la 07:00 UTC):
+  # schedule:
+  #   - cron: "0 7 * * *"
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - name: Gaseste subiect, scrie si posteaza
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+        run: python -m autoart.cli auto --publish

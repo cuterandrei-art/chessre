@@ -57,6 +57,34 @@ In pagina:
 
 Atat. Nu atingi niciodata linia de comanda dupa pornire.
 
+**Vrei sa gaseasca singur subiectul?** Apasa **🔎 Gaseste subiect de actualitate +
+scrie**. AI-ul cauta pe web cele mai importante stiri din ariile tale, alege una si
+scrie articolul. Tu doar il aprobi.
+
+---
+
+## Mod complet automat (gaseste + scrie + posteaza singur)
+
+Daca vrei ca totul sa se intample fara tine (subiect + articol + postare), ai
+comanda `auto`:
+
+```bash
+autoart auto            # gaseste subiect, scrie -> ramane draft (tu aprobi)
+autoart auto --publish  # gaseste subiect, scrie SI posteaza automat
+```
+
+Pentru postare complet automata, pune in `config.yaml`:
+```yaml
+autopilot:
+  auto_publish: true
+```
+si programeaza-l (cron sau workflow-ul `.github/workflows/autopilot.yml`).
+
+> ⚠️ **Atentie:** postarea fara aprobare inseamna ca o eroare factuala ajunge
+> direct la public. Pentru politica, recomandarea e sa lasi `auto_publish: false`
+> si sa aprobi tu (dureaza 10 secunde de pe telefon). Alege modul automat complet
+> doar dupa ce ai testat destul si ai incredere in rezultate.
+
 ---
 
 ## Pasul 4 — Ca sa poti PUBLICA (o singura data)

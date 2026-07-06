@@ -21,6 +21,7 @@ Nu mai atingi terminalul.
 
 ## Ce face
 
+- **Gaseste singur subiecte de actualitate** (cauta pe web temele importante).
 - Genereaza un articol complet (titlu, corp, rezumat, hashtag-uri, surse) pe un
   subiect de actualitate, in limbile configurate.
 - Cauta pe web inainte de a scrie, ca sa ancoreze textul in actualitate.
@@ -51,6 +52,8 @@ Dupa `pip install -e .`, ai comenzile `autoart` si `autoart-web`:
 ```bash
 autoart generate                       # subiect aleator din config
 autoart generate --topic "Alegeri Moldova"
+autoart auto                           # AI-ul GASESTE singur subiectul + scrie
+autoart auto --publish                 # gaseste, scrie SI posteaza automat
 autoart batch                          # genereaza in lot (pentru cron)
 autoart list                           # vezi draft-urile
 autoart show <id>                      # citeste articolul complet
@@ -87,9 +90,23 @@ genereaza un **export markdown gata de lipit** in `out/`, pe care il pui in edit
 Patreon cu un copy-paste. Cand Patreon deschide un endpoint de creare, se completeaza
 doar functia respectiva din `publishers/patreon.py`.
 
+## Mod complet automat (autopilot)
+
+`autoart auto` face lantul: **gaseste subiect de actualitate → scrie → (optional)
+posteaza**. Fara `--publish` ramane draft (tu aprobi). Cu `--publish` posteaza
+automat, dar doar daca ai pus in `config.yaml`:
+
+```yaml
+autopilot:
+  auto_publish: true   # posteaza fara aprobare umana (risc — vezi mai jos)
+```
+
+Pentru rulare programata exista `.github/workflows/autopilot.yml` (declansare
+manuala sau cron). ⚠️ Postarea fara ochi uman inseamna ca o eroare factuala ajunge
+direct la public — pentru politica, recomandarea e sa lasi `auto_publish: false`.
+
 ## Automatizare pe program
 
-Fluxul cere aprobare, deci "complet automat" nu e recomandat pentru politica.
 Tipar sigur: un cron genereaza draft-uri, tu le aprobi de pe telefon.
 
 **Cron local:**

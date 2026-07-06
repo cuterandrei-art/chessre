@@ -7,14 +7,16 @@ Foloseste modelul configurat (implicit claude-opus-4-8) cu:
 """
 from __future__ import annotations
 
-import json
 import random
-import re
 
 from anthropic import Anthropic
 
 from .config import Config
+from .llm import WEB_SEARCH_TOOL, collect_text, extract_json, run_message
 from .models import Article, Draft
+
+# Alias pastrat pentru compatibilitate (folosit in teste).
+_extract_json = extract_json
 
 LANG_NAMES = {"ro": "romana", "en": "engleza"}
 
@@ -68,27 +70,6 @@ def _user_prompt(cfg: Config, topic: str, avoid: list[str] | None = None) -> str
     )
 
 
-def _extract_json(text: str) -> dict:
-    """Extrage obiectul JSON din raspuns (fie in bloc ```json, fie brut)."""
-    match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
-    candidate = match.group(1) if match else text
-    # Fallback: primul { pana la ultimul }.
-    if not match:
-        start, end = candidate.find("{"), candidate.rfind("}")
-        if start != -1 and end != -1:
-            candidate = candidate[start : end + 1]
-    return json.loads(candidate)
-
-
-def _collect_text(message) -> str:
-    """Concateneaza blocurile de tip text dintr-un mesaj Anthropic."""
-    parts = []
-    for block in message.content:
-        if getattr(block, "type", None) == "text":
-            parts.append(block.text)
-    return "\n".join(parts)
-
-
 def generate(
     cfg: Config, topic: str | None = None, avoid: list[str] | None = None
 ) -> Draft:
@@ -99,44 +80,19 @@ def generate(
     client = Anthropic()  # citeste ANTHROPIC_API_KEY din mediu
     chosen = topic or (random.choice(cfg.topics) if cfg.topics else "Relatii internationale")
 
-    tools = []
-    if cfg.use_web_search:
-        tools = [{"type": "web_search_20260209", "name": "web_search"}]
+    tools = [WEB_SEARCH_TOOL] if cfg.use_web_search else None
+    final_message = run_message(
+        client,
+        tools=tools,
+        model=cfg.model,
+        max_tokens=16000,
+        thinking={"type": "adaptive"},
+        output_config={"effort": cfg.effort},
+        system=_system_prompt(cfg),
+        messages=[{"role": "user", "content": _user_prompt(cfg, chosen, avoid)}],
+    )
 
-    messages = [{"role": "user", "content": _user_prompt(cfg, chosen, avoid)}]
-
-    # Bucla pentru server-tools: la stop_reason == pause_turn se reia.
-    final_message = None
-    for _ in range(6):
-        kwargs = dict(
-            model=cfg.model,
-            max_tokens=16000,
-            thinking={"type": "adaptive"},
-            output_config={"effort": cfg.effort},
-            system=_system_prompt(cfg),
-            messages=messages,
-        )
-        if tools:
-            kwargs["tools"] = tools
-
-        with client.messages.stream(**kwargs) as stream:
-            final_message = stream.get_final_message()
-
-        if final_message.stop_reason == "refusal":
-            raise RuntimeError(
-                "Cererea a fost refuzata de clasificatoarele de siguranta. "
-                "Reformuleaza subiectul."
-            )
-        if final_message.stop_reason == "pause_turn":
-            # Reia turul: readauga mesajul asistentului si continua.
-            messages.append({"role": "assistant", "content": final_message.content})
-            continue
-        break
-
-    if final_message is None:
-        raise RuntimeError("Nu s-a primit niciun raspuns de la model.")
-
-    data = _extract_json(_collect_text(final_message))
+    data = extract_json(collect_text(final_message))
 
     articles: dict[str, Article] = {}
     for lang, art in data.get("articles", {}).items():
