@@ -1,0 +1,17 @@
+# Secrete si config local
+.env
+config.yaml
+
+# Date generate
+data/
+out/
+*.png
+*.jpg
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/

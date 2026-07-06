@@ -1,0 +1,47 @@
+# Copiaza in `config.yaml` si ajusteaza. Config-ul controleaza CE si CUM se genereaza.
+# Secretele (chei API) stau in `.env`, NU aici.
+
+# Modelul Claude folosit pentru scriere.
+model: claude-opus-4-8
+effort: high            # low | medium | high | xhigh | max
+
+# Cauta pe web inainte de a scrie (recomandat pentru politica/actualitate).
+use_web_search: true
+
+# Limbile in care se genereaza fiecare articol.
+languages:
+  - ro
+  - en
+
+# Lungimea tinta a articolului, in cuvinte (pe limba).
+target_words: 800
+
+# Temele/rubricile din care se aleg subiecte.
+topics:
+  - Politica interna Romania
+  - Uniunea Europeana si politica europeana
+  - Relatii internationale si geopolitica
+  - Securitate si aparare
+  - Politica SUA
+
+# Ton si unghi editorial (instructiuni date modelului).
+editorial_voice: >
+  Analitic, echilibrat si factual. Explica contextul, nu doar evenimentul.
+  Evita partizanatul; prezinta mai multe perspective cand subiectul e disputat.
+  Ton accesibil, dar informat.
+
+# Publicarea. Fluxul e ALWAYS draft -> aprobare umana -> publicare.
+publish:
+  platforms:
+    - patreon
+    - instagram
+  # Daca true, `publish` refuza sa posteze un draft neaprobat.
+  require_approval: true
+
+# Aspectul cardului de imagine pentru Instagram.
+image:
+  width: 1080
+  height: 1350
+  background: "#0f172a"
+  foreground: "#f8fafc"
+  accent: "#38bdf8"
