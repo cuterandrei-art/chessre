@@ -15,9 +15,9 @@ Nu stii sa programezi? Vezi **[GHID.md](GHID.md)**.
 - **Windows:** dublu-click pe `setup.bat`, apoi pe `start.bat`.
 - **Mac/Linux:** `bash setup.sh`, apoi `bash start.sh`.
 
-Deschizi `http://localhost:8000` si faci totul din pagina web (si de pe telefon):
-apesi **Genereaza**, **citesti**, **✎ editezi** daca vrei, **Aprobi**, **Publici**.
-Nu mai atingi terminalul.
+Panoul se **deschide singur in browser**. Cheile le pui direct din pagina
+**⚙ Setari** (fara sa atingi niciun fisier). Apoi faci totul din pagina web (si de
+pe telefon): **Genereaza**, **citesti**, **✎ editezi**, **Aprobi**, **Publici**.
 
 ## Ce face
 

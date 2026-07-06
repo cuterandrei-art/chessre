@@ -21,7 +21,9 @@ from flask import (
     url_for,
 )
 
-from .. import review, storage
+import webbrowser
+
+from .. import review, settings, storage
 from ..config import ROOT, load_config
 from ..imagegen import render_card
 from ..log import get_logger
@@ -84,11 +86,19 @@ pre{white-space:pre-wrap;word-wrap:break-word;line-height:1.5;font-family:inheri
 input,textarea{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-family:inherit;font-size:14px}
 label{display:block;margin-top:10px}
 </style></head><body>
-<header>📰 auto-articole {% if session.get('auth') %}· <a href="{{url_for('logout')}}">iesire</a>{% endif %}</header>
+<header>📰 <a href="{{url_for('index')}}" style="color:#f8fafc">auto-articole</a>
+ · <a href="{{url_for('settings_page')}}">⚙ Setari</a>
+ {% if session.get('auth') %}· <a href="{{url_for('logout')}}">iesire</a>{% endif %}</header>
 <main>{{ body|safe }}</main></body></html>
 """
 
 LIST = """
+{% if not has_key %}
+<div class="card" style="border:1px solid #f59e0b">
+  ⚠ Nu ai pus inca <b>cheia Anthropic</b>. Fara ea nu se pot scrie articole.
+  <div style="margin-top:8px"><a href="{{url_for('settings_page')}}"><button type="button" class="b-publish">⚙ Adauga cheia (Setari)</button></a></div>
+</div>
+{% endif %}
 <div class="card">
   <form method="post" action="{{url_for('do_generate')}}">
     <div class="title">➕ Articol nou</div>
@@ -166,6 +176,28 @@ LOGIN = """
 </form></div>
 """
 
+SETTINGS = """
+<p><a href="{{url_for('index')}}">← inapoi</a></p>
+<div class="card">
+  <div class="title">⚙ Setari — chei</div>
+  <p class="muted">Lipeste cheile aici. Se salveaza automat pe calculatorul tau
+  (fisierul .env). Lasa gol un camp ca sa nu-l schimbi.</p>
+  {% if saved %}<p style="color:#34d399">✔ Salvat!</p>{% endif %}
+  <form method="post">
+  {% for f in fields %}
+    <label>{{f.label}}
+      {% if current.get(f.key) %}<span class="muted">— acum: {{ mask(current[f.key]) }}</span>
+      {% else %}<span class="muted">— nesetat</span>{% endif %}
+    </label>
+    <input name="{{f.key}}" placeholder="lipeste aici (sau lasa gol)"
+           style="width:100%;box-sizing:border-box">
+    <div class="muted" style="margin:2px 0 12px">{{f.help}}</div>
+  {% endfor %}
+    <button class="b-approve">💾 Salveaza</button>
+  </form>
+</div>
+"""
+
 
 def create_app() -> Flask:
     app = Flask(__name__)
@@ -211,6 +243,28 @@ def create_app() -> Flask:
             drafts=storage.list_drafts(),
             generating=generating,
             errors=errors,
+            has_key=bool(os.environ.get("ANTHROPIC_API_KEY")),
+        )
+
+    @app.route("/settings", methods=["GET", "POST"])
+    @protected
+    def settings_page():
+        saved = False
+        if request.method == "POST":
+            updates = {
+                f["key"]: request.form.get(f["key"], "").strip()
+                for f in settings.FIELDS
+                if request.form.get(f["key"], "").strip()
+            }
+            if updates:
+                settings.set_env(updates)
+                saved = True
+        return render(
+            SETTINGS,
+            fields=settings.FIELDS,
+            current=settings.read_env(),
+            mask=settings.mask,
+            saved=saved,
         )
 
     @app.route("/generate", methods=["POST"])
@@ -295,9 +349,12 @@ def main() -> None:
     app = create_app()
     host = cfg.dashboard.get("host", "127.0.0.1")
     port = int(cfg.dashboard.get("port", 8000))
-    print(f"\n  Panoul de aprobare ruleaza la:  http://localhost:{port}\n")
-    print("  Deschide adresa in browser (sau pe telefon, cu IP-ul calculatorului).")
-    print("  Opreste cu Ctrl+C.\n")
+    url = f"http://localhost:{port}"
+    print(f"\n  Panoul ruleaza la:  {url}")
+    print("  Se deschide automat in browser. Opreste cu Ctrl+C.\n")
+    # Deschide browserul automat (dezactiveaza cu AUTOART_NO_BROWSER=1).
+    if not os.environ.get("AUTOART_NO_BROWSER"):
+        threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     app.run(host=host, port=port, threaded=True)
 
 

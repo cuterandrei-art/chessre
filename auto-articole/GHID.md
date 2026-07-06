@@ -33,8 +33,12 @@ cheia Anthropic si o salveaza. Dureaza 1-2 minute.
 **Pe Windows:** dublu-click pe **`start.bat`**.
 **Pe Mac/Linux:** `bash start.sh`.
 
-Vei vedea o adresa, de ex. `http://localhost:8000`.
-**Deschide adresa in browser.** Gata — de aici faci totul cu butoane.
+Se **deschide singur in browser** la `http://localhost:8000`. Gata — de aici faci
+totul cu butoane.
+
+> **Prima data:** apasa **⚙ Setari** (sus) si lipeste **cheia Anthropic** in casuta.
+> Apesi **Salveaza** si gata — nu trebuie sa intri in niciun fisier. Tot acolo pui
+> si cheile de Instagram/imgbb cand vrei sa postezi.
 
 > Pe telefon: pe telefon deschizi `http://IP-UL-CALCULATORULUI:8000`
 > (IP-ul il vezi in setarile de retea; telefonul trebuie sa fie pe acelasi WiFi).
@@ -89,13 +93,13 @@ si programeaza-l (cron sau workflow-ul `.github/workflows/autopilot.yml`).
 
 ## Pasul 4 — Ca sa poti PUBLICA (o singura data)
 
-Publicarea are nevoie de cateva chei, puse in fisierul `.env`:
+Publicarea are nevoie de cateva chei. Le pui tot din **⚙ Setari** (in browser),
+la fel de simplu ca pe cea de la Anthropic — nu atingi niciun fisier.
 
 ### Instagram
-- `IG_ACCESS_TOKEN` si `IG_BUSINESS_ACCOUNT_ID` — din contul tau de dezvoltator
-  Facebook/Instagram (cont Business/Creator legat de o Pagina).
-- `IMGBB_API_KEY` — cheie gratuita de la https://imgbb.com/ (pentru imagini).
-  In `config.yaml` lasi `image_host: provider: imgbb`.
+- **Instagram — token de acces** si **ID cont Business** — din contul tau de
+  dezvoltator Facebook/Instagram (cont Business/Creator legat de o Pagina).
+- **imgbb — cheie** — gratuita de la https://imgbb.com/ (pentru imagini).
 
 ### Patreon
 - Patreon **nu permite postare automata** (nu au buton API pentru asta).
@@ -123,4 +127,7 @@ ajunga automat la public. Tu confirmi inainte.
 sectiunea *Automatizare*. Tot tu aprobi de pe telefon.
 
 **Ceva nu merge.** Uita-te la mesajul rosu din pagina (spune exact ce lipseste,
-de obicei o cheie neintrodusa in `.env`).
+de obicei o cheie neintrodusa — o adaugi din ⚙ Setari).
+
+**Unde imi pun cheile?** In pagina **⚙ Setari** din panou. Nu trebuie sa deschizi
+niciun fisier si sa scrii cod.
