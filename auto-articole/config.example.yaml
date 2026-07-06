@@ -30,6 +30,9 @@ editorial_voice: >
   Evita partizanatul; prezinta mai multe perspective cand subiectul e disputat.
   Ton accesibil, dar informat.
 
+# Text de dezvaluire adaugat la publicare (unde platformele cer transparenta AI).
+disclosure: "Articol asistat de AI, verificat editorial."
+
 # Publicarea. Fluxul e ALWAYS draft -> aprobare umana -> publicare.
 publish:
   platforms:
@@ -45,3 +48,21 @@ image:
   background: "#0f172a"
   foreground: "#f8fafc"
   accent: "#38bdf8"
+
+# Unde se urca imaginile ca sa fie accesibile public (Instagram cere URL public).
+# provider: local | imgbb | s3
+#   local -> nu urca nimic; folosesti PUBLIC_IMAGE_BASE_URL din .env manual
+#   imgbb -> gazduire gratuita, are nevoie de IMGBB_API_KEY in .env
+#   s3    -> bucket S3 public, are nevoie de credentialele AWS + S3_BUCKET in .env
+image_host:
+  provider: imgbb
+
+# Panoul web de aprobare (pentru revizuire de pe telefon).
+dashboard:
+  host: "0.0.0.0"
+  port: 8000
+
+# Generare in lot (pentru cron/automatizare).
+batch:
+  count: 1              # cate draft-uri pe rulare
+  avoid_recent: 20      # evita subiectele/titlurile ultimelor N articole

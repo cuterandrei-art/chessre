@@ -1,0 +1,40 @@
+# Genereaza draft-uri automat, pe program. NU publica nimic (asteapta aprobarea ta).
+# Necesita secretul ANTHROPIC_API_KEY in setarile repo-ului.
+# Devine activ cand `auto-articole/` este propriul repo.
+name: Daily generate
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # zilnic la 06:00 UTC
+  workflow_dispatch: {}    # buton manual din tab-ul Actions
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - name: Genereaza draft-uri
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m autoart.cli batch
+      - name: Salveaza draft-urile in repo
+        run: |
+          git config user.name "auto-articole bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add -f data out || true
+          git commit -m "Draft-uri generate automat $(date -u +%F)" || echo "nimic de comis"
+          git push || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drafts
+          path: |
+            data/
+            out/
+          if-no-files-found: ignore

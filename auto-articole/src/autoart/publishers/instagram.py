@@ -11,11 +11,9 @@ construita din PUBLIC_IMAGE_BASE_URL. Vezi README.
 """
 from __future__ import annotations
 
-import os
-from pathlib import Path
-
 import requests
 
+from .. import imagehost
 from ..config import Config, require_env
 from ..models import Draft
 from .base import PublishResult
@@ -30,24 +28,19 @@ class InstagramPublisher:
         lang = cfg.languages[0] if cfg.languages else next(iter(draft.articles))
         art = draft.articles.get(lang) or next(iter(draft.articles.values()))
         tags = " ".join(art.hashtags)
-        return f"{art.title}\n\n{art.summary}\n\n{tags}".strip()
-
-    def _image_url(self, draft: Draft) -> str:
-        base = os.environ.get("PUBLIC_IMAGE_BASE_URL", "").rstrip("/")
-        if not draft.image_path:
-            raise RuntimeError("Draft-ul nu are imagine. Ruleaza generarea cardului intai.")
-        if not base:
-            raise RuntimeError(
-                "PUBLIC_IMAGE_BASE_URL lipseste. Instagram are nevoie de un URL public "
-                "pentru imagine (vezi README)."
-            )
-        return f"{base}/{Path(draft.image_path).name}"
+        parts = [art.title, art.summary, tags]
+        if cfg.disclosure:
+            parts.append(cfg.disclosure)
+        return "\n\n".join(p for p in parts if p).strip()
 
     def publish(self, cfg: Config, draft: Draft) -> PublishResult:
         token = require_env("IG_ACCESS_TOKEN")
         ig_user = require_env("IG_BUSINESS_ACCOUNT_ID")
+        if not draft.image_path:
+            return PublishResult(self.name, False, "draft-ul nu are imagine")
         caption = self._caption(cfg, draft)
-        image_url = self._image_url(draft)
+        # Urca imaginea la un URL public (Instagram nu accepta upload de fisier).
+        image_url = imagehost.upload(cfg, draft.image_path)
 
         # 1. Container
         create = requests.post(

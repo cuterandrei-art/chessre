@@ -1,0 +1,19 @@
+# Ruleaza testele la fiecare push / pull request.
+# Devine activ cand `auto-articole/` este propriul repo (workflow-urile se citesc
+# din .github/workflows de la radacina repo-ului).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev,web]"
+      - run: python -m pytest -q

@@ -39,6 +39,8 @@ class PatreonPublisher:
             parts += ["---", "**Surse:**", *[f"- {s}" for s in art.sources], ""]
         if tags:
             parts.append(tags)
+        if cfg.disclosure:
+            parts += ["", f"_{cfg.disclosure}_"]
         OUT_DIR.mkdir(parents=True, exist_ok=True)
         path = OUT_DIR / f"{draft.id}_patreon_{lang}.md"
         path.write_text("\n".join(parts), encoding="utf-8")

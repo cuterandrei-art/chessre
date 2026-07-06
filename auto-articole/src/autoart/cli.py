@@ -17,10 +17,9 @@ import sys
 
 from . import review, storage
 from .config import load_config
-from .generator import generate
-from .imagegen import render_card
 from .models import STATUS_APPROVED, Draft
-from .publishers import get_publisher
+from .scheduler import run_batch
+from .service import create_draft, publish_draft
 
 
 def _print_draft(draft: Draft, full: bool = False) -> None:
@@ -46,16 +45,20 @@ def _print_draft(draft: Draft, full: bool = False) -> None:
 def cmd_generate(args) -> int:
     cfg = load_config(args.config)
     print("Generez articolul... (poate dura, mai ales cu web search)")
-    draft = generate(cfg, topic=args.topic)
-    # Cardul de imagine pentru prima limba configurata.
-    lang = cfg.languages[0] if cfg.languages else next(iter(draft.articles))
-    art = draft.articles.get(lang) or next(iter(draft.articles.values()))
-    draft.image_path = str(render_card(cfg, art, draft.id))
-    storage.save(draft)
+    draft = create_draft(cfg, topic=args.topic)
     print("\nGata. Draft creat:\n")
     _print_draft(draft)
-    print(f"\nRevizuieste cu:  python -m autoart.cli show {draft.id}")
-    print(f"Aproba cu:       python -m autoart.cli approve {draft.id}")
+    print(f"\nRevizuieste cu:  autoart show {draft.id}")
+    print(f"Aproba cu:       autoart approve {draft.id}")
+    return 0
+
+
+def cmd_batch(args) -> int:
+    cfg = load_config(args.config)
+    drafts = run_batch(cfg)
+    print(f"\nGenerate {len(drafts)} draft-uri:")
+    for d in drafts:
+        _print_draft(d)
     return 0
 
 
@@ -99,26 +102,11 @@ def cmd_publish(args) -> int:
         return 1
 
     platforms = args.platforms.split(",") if args.platforms else cfg.platforms
-    any_fail = False
-    for name in platforms:
-        name = name.strip()
-        try:
-            result = get_publisher(name).publish(cfg, draft)
-        except Exception as exc:  # noqa: BLE001 - raportam clar per platforma
-            result_ok, detail = False, str(exc)
-            draft.published[name] = {"ok": False, "detail": detail}
-            any_fail = True
-            print(f"[{name}] EROARE: {detail}")
-            continue
-        draft.published[name] = {"ok": result.ok, "detail": result.detail, "data": result.data}
-        any_fail = any_fail or not result.ok
-        marker = "OK" if result.ok else "ESUAT"
-        print(f"[{name}] {marker}: {result.detail}")
-
-    if not any_fail:
-        draft.status = "published"
-    storage.save(draft)
-    return 1 if any_fail else 0
+    ok = publish_draft(cfg, draft, platforms)
+    for name, res in draft.published.items():
+        marker = "OK" if res.get("ok") else "ESUAT"
+        print(f"[{name}] {marker}: {res.get('detail', '')}")
+    return 0 if ok else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -129,6 +117,10 @@ def build_parser() -> argparse.ArgumentParser:
     g = sub.add_parser("generate", help="Genereaza un draft nou")
     g.add_argument("--topic", default=None, help="Subiect/tema (altfel se alege din config)")
     g.set_defaults(func=cmd_generate)
+
+    sub.add_parser("batch", help="Genereaza mai multe draft-uri (pentru cron)").set_defaults(
+        func=cmd_batch
+    )
 
     sub.add_parser("list", help="Listeaza draft-urile").set_defaults(func=cmd_list)
 

@@ -12,94 +12,114 @@ si **Instagram** — cu un pas obligatoriu de **aprobare umana** inainte de post
 
 - Genereaza un articol complet (titlu, corp, rezumat, hashtag-uri, surse) pe un
   subiect de actualitate, in limbile configurate.
-- Optional cauta pe web inainte de a scrie, ca sa ancoreze textul in actualitate.
-- Creeaza automat un **card de imagine** pentru Instagram (local, cu Pillow).
-- Salveaza fiecare articol ca **draft** si il publica doar dupa aprobare.
+- Cauta pe web inainte de a scrie, ca sa ancoreze textul in actualitate.
+- Evita repetarea subiectelor recente (istoric automat).
+- Creeaza automat un **card de imagine** pentru Instagram.
+- **Panou web** ca sa aprobi/publici de pe telefon.
+- **Gazduire automata** a imaginilor (imgbb / S3) pentru Instagram.
+- **Generare in lot** pe program (cron / GitHub Actions).
 
 ## Instalare
 
 ```bash
 cd auto-articole
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env            # completeaza cheile
-cp config.example.yaml config.yaml   # ajusteaza temele/limbile
+pip install -e ".[web]"          # instaleaza pachetul + dashboard
+# (sau, minimal:  pip install -r requirements.txt)
+cp .env.example .env             # completeaza cheile
+cp config.example.yaml config.yaml
 ```
 
-Ai nevoie de o cheie `ANTHROPIC_API_KEY` (de la console.anthropic.com) ca sa
-generezi articole. Cheile de publicare (Instagram/Patreon) sunt necesare doar la
-pasul de `publish`.
+Ai nevoie de `ANTHROPIC_API_KEY` (de la console.anthropic.com) pentru generare.
+Cheile de publicare (Instagram / hosting) sunt necesare doar la pasul `publish`.
 
 ## Utilizare
 
+Dupa `pip install -e .`, ai comenzile `autoart` si `autoart-web`:
+
 ```bash
-# din folderul auto-articole, cu src in PYTHONPATH:
-export PYTHONPATH=src
+autoart generate                       # subiect aleator din config
+autoart generate --topic "Alegeri Moldova"
+autoart batch                          # genereaza in lot (pentru cron)
+autoart list                           # vezi draft-urile
+autoart show <id>                      # citeste articolul complet
+autoart approve <id>                   # il aprobi
+autoart publish <id>                   # il publici (doar daca e aprobat)
 
-python -m autoart.cli generate                 # subiect aleator din config
-python -m autoart.cli generate --topic "Alegerile din Republica Moldova"
-
-python -m autoart.cli list                     # vezi toate draft-urile
-python -m autoart.cli show <id>                # citeste articolul complet
-python -m autoart.cli approve <id>             # il aprobi
-python -m autoart.cli publish <id>             # il publici (doar daca e aprobat)
+autoart-web                            # porneste panoul de aprobare (mobil)
 ```
 
-## Cum functioneaza publicarea
+(Fara instalare editabila: `PYTHONPATH=src python -m autoart.cli <comanda>`.)
+
+## Panoul de aprobare (mobil)
+
+`autoart-web` porneste un mic server web (implicit pe `:8000`). De pe telefon vezi
+lista de draft-uri, citesti articolul + imaginea si apesi **Aproba / Respinge /
+Publica**. Seteaza `DASHBOARD_PASSWORD` in `.env` pentru o parola simpla daca il
+expui in retea.
+
+## Publicarea
 
 ### Instagram (functional prin Graph API)
-Foloseste **Instagram Graph API**, deci ai nevoie de:
-- un cont Instagram **Business** sau **Creator**, legat de o Pagina de Facebook;
-- un token de acces cu `instagram_content_publish`;
-- ID-ul contului IG Business.
+Ai nevoie de: cont Instagram **Business/Creator** legat de o Pagina Facebook, un
+token cu `instagram_content_publish`, si `IG_BUSINESS_ACCOUNT_ID`.
 
-Instagram **nu accepta upload de fisier** — imaginea trebuie sa fie la un **URL
-public** (https). Genereaza cardul local, urca-l undeva public (S3, GitHub Pages,
-un server static) si seteaza `PUBLIC_IMAGE_BASE_URL` in `.env`. Publisher-ul
-construieste apoi URL-ul din numele fisierului.
+Instagram cere ca imaginea sa fie la un **URL public**. Programul o urca automat
+in functie de `image_host.provider` din `config.yaml`:
+- `imgbb` — gazduire **gratuita**, ai nevoie doar de `IMGBB_API_KEY` in `.env`;
+- `s3` — bucket S3 public (`pip install -e ".[s3]"` + credentiale AWS + `S3_BUCKET`);
+- `local` — o urci tu manual si pui adresa in `PUBLIC_IMAGE_BASE_URL`.
 
 ### Patreon (export, nu API)
-Patreon **nu are un endpoint public stabil pentru crearea de postari** (API-ul
-lor v2 e in principal read-only). De aceea publisher-ul de Patreon genereaza un
-**export markdown gata de lipit** in `out/`, pe care il pui in editorul Patreon
-cu un copy-paste. Daca ai `PATREON_ACCESS_TOKEN`, tokenul e validat pentru
-citire. Cand Patreon deschide un endpoint de creare, se completeaza doar functia
-`_try_api_post` din `publishers/patreon.py`, fara alte modificari.
+Patreon **nu are un endpoint public stabil pentru crearea de postari**. Publisher-ul
+genereaza un **export markdown gata de lipit** in `out/`, pe care il pui in editorul
+Patreon cu un copy-paste. Cand Patreon deschide un endpoint de creare, se completeaza
+doar functia respectiva din `publishers/patreon.py`.
+
+## Automatizare pe program
+
+Fluxul cere aprobare, deci "complet automat" nu e recomandat pentru politica.
+Tipar sigur: un cron genereaza draft-uri, tu le aprobi de pe telefon.
+
+**Cron local:**
+```cron
+0 8 * * *  cd /cale/auto-articole && .venv/bin/autoart batch
+```
+
+**GitHub Actions:** `.github/workflows/daily-generate.yml` ruleaza `autoart batch`
+zilnic si comite draft-urile. Adauga secretul `ANTHROPIC_API_KEY` in repo. (Devine
+activ cand `auto-articole/` e propriul repo.) `.github/workflows/ci.yml` ruleaza
+testele la fiecare push.
 
 ## Structura
 
 ```
 src/autoart/
-  config.py         incarcare config.yaml + .env
+  config.py         config.yaml + .env
   models.py         Article, Draft, statusuri
   storage.py        persistenta draft-urilor (JSON in data/)
+  history.py        istoric subiecte (evita repetitia)
   generator.py      generarea cu Claude (streaming + web search)
   imagegen.py       cardul de imagine (Pillow)
+  imagehost.py      urcare imagine la URL public (imgbb/s3/local)
+  service.py        operatii de nivel inalt (create/publish)
+  scheduler.py      generare in lot pentru cron
   review.py         aprobare / respingere
   cli.py            comenzile din linia de comanda
+  web/              panoul de aprobare (Flask)
   publishers/       instagram.py, patreon.py
 tests/              teste care nu ating API-ul
-```
-
-## Automatizare pe program (optional)
-
-Fluxul cere aprobare, deci "complet automat" nu e recomandat pentru politica.
-Un tipar sigur: un cron care ruleaza `generate` zilnic (produce draft-uri), iar
-tu aprobi si publici de pe telefon. Exemplu de cron care genereaza dimineata:
-
-```cron
-0 8 * * *  cd /cale/auto-articole && PYTHONPATH=src .venv/bin/python -m autoart.cli generate
 ```
 
 ## Note de responsabilitate
 
 - **Verifica faptele** inainte sa aprobi — modelul poate gresi cifre/atribuiri.
-- Respecta **Termenii** Instagram si Patreon (rate limits, dezvaluirea ca e
-  continut asistat de AI acolo unde platformele o cer).
+- Respecta **Termenii** Instagram si Patreon (rate limits, dezvaluirea continutului
+  AI acolo unde platformele o cer — vezi `disclosure` in config).
 - Pastreaza echilibrul editorial pe subiecte disputate.
 
 ## Teste
 
 ```bash
-PYTHONPATH=src python -m pytest -q
+make test        # sau: PYTHONPATH=src python -m pytest -q
 ```

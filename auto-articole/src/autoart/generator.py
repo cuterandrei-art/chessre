@@ -35,10 +35,18 @@ def _system_prompt(cfg: Config) -> str:
     )
 
 
-def _user_prompt(cfg: Config, topic: str) -> str:
+def _user_prompt(cfg: Config, topic: str, avoid: list[str] | None = None) -> str:
     lang_keys = ", ".join(f'"{l}"' for l in cfg.languages)
+    avoid_block = ""
+    if avoid:
+        joined = "\n".join(f"- {a}" for a in avoid)
+        avoid_block = (
+            "\nEVITA sa reiei aceste subiecte/titluri recente (alege altceva):\n"
+            f"{joined}\n"
+        )
     return (
         f"Alege un subiect concret si de actualitate din tema: {topic}.\n"
+        f"{avoid_block}"
         "Scrie un articol complet despre el.\n\n"
         "Raspunde EXCLUSIV cu un singur bloc de cod JSON (```json ... ```), "
         "cu structura:\n"
@@ -81,8 +89,13 @@ def _collect_text(message) -> str:
     return "\n".join(parts)
 
 
-def generate(cfg: Config, topic: str | None = None) -> Draft:
-    """Genereaza un draft pentru un subiect (ales aleator din config daca lipseste)."""
+def generate(
+    cfg: Config, topic: str | None = None, avoid: list[str] | None = None
+) -> Draft:
+    """Genereaza un draft pentru un subiect (ales aleator din config daca lipseste).
+
+    `avoid` = lista de subiecte/titluri recente pe care modelul sa nu le reia.
+    """
     client = Anthropic()  # citeste ANTHROPIC_API_KEY din mediu
     chosen = topic or (random.choice(cfg.topics) if cfg.topics else "Relatii internationale")
 
@@ -90,7 +103,7 @@ def generate(cfg: Config, topic: str | None = None) -> Draft:
     if cfg.use_web_search:
         tools = [{"type": "web_search_20260209", "name": "web_search"}]
 
-    messages = [{"role": "user", "content": _user_prompt(cfg, chosen)}]
+    messages = [{"role": "user", "content": _user_prompt(cfg, chosen, avoid)}]
 
     # Bucla pentru server-tools: la stop_reason == pause_turn se reia.
     final_message = None

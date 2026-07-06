@@ -36,8 +36,12 @@ class Config:
     target_words: int = 800
     topics: list[str] = field(default_factory=list)
     editorial_voice: str = ""
+    disclosure: str = ""
     publish: dict[str, Any] = field(default_factory=dict)
     image: dict[str, Any] = field(default_factory=dict)
+    image_host: dict[str, Any] = field(default_factory=dict)
+    dashboard: dict[str, Any] = field(default_factory=dict)
+    batch: dict[str, Any] = field(default_factory=dict)
 
     @property
     def platforms(self) -> list[str]:
@@ -46,6 +50,10 @@ class Config:
     @property
     def require_approval(self) -> bool:
         return bool(self.publish.get("require_approval", True))
+
+    @property
+    def image_host_name(self) -> str:
+        return str(self.image_host.get("provider", "local"))
 
 
 def load_config(path: str | Path | None = None) -> Config:
