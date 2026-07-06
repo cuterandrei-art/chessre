@@ -23,8 +23,9 @@ from flask import (
 
 from .. import review, storage
 from ..config import ROOT, load_config
+from ..imagegen import render_card
 from ..log import get_logger
-from ..models import STATUS_APPROVED
+from ..models import STATUS_APPROVED, STATUS_DRAFT
 from ..service import create_draft, publish_draft
 
 log = get_logger(__name__)
@@ -66,7 +67,8 @@ img{max-width:100%;border-radius:10px;margin:12px 0}
 button{font-size:15px;padding:10px 16px;border:0;border-radius:10px;color:#fff;cursor:pointer;margin:4px 4px 0 0}
 .b-approve{background:#059669}.b-reject{background:#b91c1c}.b-publish{background:#2563eb}
 pre{white-space:pre-wrap;word-wrap:break-word;line-height:1.5;font-family:inherit}
-input{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff}
+input,textarea{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-family:inherit;font-size:14px}
+label{display:block;margin-top:10px}
 </style></head><body>
 <header>📰 auto-articole {% if session.get('auth') %}· <a href="{{url_for('logout')}}">iesire</a>{% endif %}</header>
 <main>{{ body|safe }}</main></body></html>
@@ -108,9 +110,34 @@ DETAIL = """
   {% endfor %}
   {% if d.published %}<p class="muted">Rezultat publicare: {{d.published}}</p>{% endif %}
   <form method="post" style="margin-top:12px">
+    <a href="{{url_for('edit', draft_id=d.id)}}"><button type="button" style="background:#475569">✎ Editeaza</button></a>
     {% if d.status != 'approved' %}<button class="b-approve" formaction="{{url_for('do_approve', draft_id=d.id)}}">✔ Aproba</button>{% endif %}
     <button class="b-reject" formaction="{{url_for('do_reject', draft_id=d.id)}}">✖ Respinge</button>
     {% if d.status == 'approved' %}<button class="b-publish" formaction="{{url_for('do_publish', draft_id=d.id)}}">▲ Publica</button>{% endif %}
+  </form>
+</div>
+"""
+
+EDIT = """
+<p><a href="{{url_for('detail', draft_id=d.id)}}">← inapoi</a></p>
+<div class="card">
+  <div class="title">✎ Editeaza: {{d.topic}}</div>
+  <p class="muted">Dupa salvare, articolul revine la stadiul „draft" si trebuie aprobat din nou.</p>
+  <form method="post">
+  {% for lang, art in d.articles.items() %}
+    <h3>({{lang}})</h3>
+    <label class="muted">Titlu</label>
+    <input name="title_{{lang}}" value="{{art.title}}" style="width:100%;box-sizing:border-box">
+    <label class="muted">Rezumat</label>
+    <textarea name="summary_{{lang}}" rows="2" style="width:100%;box-sizing:border-box">{{art.summary}}</textarea>
+    <label class="muted">Corp</label>
+    <textarea name="body_{{lang}}" rows="14" style="width:100%;box-sizing:border-box">{{art.body}}</textarea>
+    <label class="muted">Hashtags (separate prin spatiu)</label>
+    <input name="hashtags_{{lang}}" value="{{art.hashtags|join(' ')}}" style="width:100%;box-sizing:border-box">
+    <label class="muted">Text pe imagine</label>
+    <input name="caption_{{lang}}" value="{{art.image_caption}}" style="width:100%;box-sizing:border-box">
+  {% endfor %}
+    <button class="b-approve" style="margin-top:14px">💾 Salveaza</button>
   </form>
 </div>
 """
@@ -190,6 +217,29 @@ def create_app() -> Flask:
         if not d.image_path or not os.path.exists(d.image_path):
             abort(404)
         return send_file(d.image_path)
+
+    @app.route("/d/<draft_id>/edit", methods=["GET", "POST"])
+    @protected
+    def edit(draft_id):
+        d = storage.load(draft_id)
+        if request.method == "POST":
+            for lang, art in d.articles.items():
+                art.title = request.form.get(f"title_{lang}", art.title).strip()
+                art.summary = request.form.get(f"summary_{lang}", art.summary).strip()
+                art.body = request.form.get(f"body_{lang}", art.body).strip()
+                art.hashtags = request.form.get(f"hashtags_{lang}", "").split()
+                art.image_caption = request.form.get(
+                    f"caption_{lang}", art.image_caption
+                ).strip()
+            # Regenereaza cardul de imagine (titlul/captionul s-au putut schimba).
+            lang0 = cfg.languages[0] if cfg.languages else next(iter(d.articles))
+            art0 = d.articles.get(lang0) or next(iter(d.articles.values()))
+            d.image_path = str(render_card(cfg, art0, d.id))
+            # Modificarea reseteaza aprobarea: trebuie reaprobat.
+            d.status = STATUS_DRAFT
+            storage.save(d)
+            return redirect(url_for("detail", draft_id=draft_id))
+        return render(EDIT, d=d)
 
     @app.route("/d/<draft_id>/approve", methods=["POST"])
     @protected

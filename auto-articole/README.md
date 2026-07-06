@@ -10,15 +10,14 @@ si **Instagram** — cu un pas obligatoriu de **aprobare umana** inainte de post
 
 ## 🚀 Cel mai usor mod (fara programare)
 
-Nu stii sa programezi? Vezi **[GHID.md](GHID.md)**. Pe scurt, doua comenzi:
+Nu stii sa programezi? Vezi **[GHID.md](GHID.md)**.
 
-```bash
-bash setup.sh     # instaleaza tot si iti cere cheia Anthropic (o data)
-bash start.sh     # porneste panoul -> deschizi http://localhost:8000
-```
+- **Windows:** dublu-click pe `setup.bat`, apoi pe `start.bat`.
+- **Mac/Linux:** `bash setup.sh`, apoi `bash start.sh`.
 
-Apoi faci totul din pagina web (si de pe telefon): apesi **Genereaza**, citesti,
-**Aprobi**, **Publici**. Nu mai atingi terminalul.
+Deschizi `http://localhost:8000` si faci totul din pagina web (si de pe telefon):
+apesi **Genereaza**, **citesti**, **✎ editezi** daca vrei, **Aprobi**, **Publici**.
+Nu mai atingi terminalul.
 
 ## Ce face
 

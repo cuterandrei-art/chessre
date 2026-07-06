@@ -18,13 +18,10 @@ Dupa instalare, faci totul dintr-o pagina web — inclusiv de pe telefon.
 
 ---
 
-## Pasul 1 — Instalare (o singura comanda)
+## Pasul 1 — Instalare (o singura data)
 
-Deschide un Terminal in folderul `auto-articole` si scrie:
-
-```bash
-bash setup.sh
-```
+**Pe Windows:** dublu-click pe **`setup.bat`**.
+**Pe Mac/Linux:** deschide un Terminal in folder si scrie `bash setup.sh`.
 
 Scriptul face tot singur: pregateste mediul, instaleaza ce trebuie, iti cere
 cheia Anthropic si o salveaza. Dureaza 1-2 minute.
@@ -33,11 +30,10 @@ cheia Anthropic si o salveaza. Dureaza 1-2 minute.
 
 ## Pasul 2 — Porneste panoul
 
-```bash
-bash start.sh
-```
+**Pe Windows:** dublu-click pe **`start.bat`**.
+**Pe Mac/Linux:** `bash start.sh`.
 
-Vei vedea un mesaj cu o adresa, de ex. `http://localhost:8000`.
+Vei vedea o adresa, de ex. `http://localhost:8000`.
 **Deschide adresa in browser.** Gata — de aici faci totul cu butoane.
 
 > Pe telefon: pe telefon deschizi `http://IP-UL-CALCULATORULUI:8000`
@@ -53,8 +49,11 @@ In pagina:
    (Poti scrie un subiect, sau lasi gol si alege singur.)
    Pagina se reincarca singura cat se scrie articolul (~1 minut).
 2. Apesi pe titlul articolului ca sa-l **citesti** intreg + imaginea.
-3. Daca e bun → **✔ Aproba**. Daca nu → **✖ Respinge**.
-4. Dupa aprobare apare butonul **▲ Publica**.
+3. *(Optional)* **✎ Editeaza** — schimbi titlul, textul, hashtag-urile sau textul
+   de pe imagine, apoi **💾 Salveaza**. Imaginea se reface automat. (Dupa editare,
+   articolul revine la „draft" si trebuie aprobat din nou.)
+4. Daca e bun → **✔ Aproba**. Daca nu → **✖ Respinge**.
+5. Dupa aprobare apare butonul **▲ Publica**.
 
 Atat. Nu atingi niciodata linia de comanda dupa pornire.
 
