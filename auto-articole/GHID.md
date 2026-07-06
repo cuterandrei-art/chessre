@@ -18,30 +18,28 @@ Dupa instalare, faci totul dintr-o pagina web — inclusiv de pe telefon.
 
 ---
 
-## Pasul 1 — Instalare (o singura data)
+## Cum il deschid (un singur fisier)
 
-**Pe Windows:** dublu-click pe **`setup.bat`**.
-**Pe Mac/Linux:** deschide un Terminal in folder si scrie `bash setup.sh`.
+In folderul `auto-articole` ai **un fisier de pornire**. Il deschizi si gata:
 
-Scriptul face tot singur: pregateste mediul, instaleaza ce trebuie, iti cere
-cheia Anthropic si o salveaza. Dureaza 1-2 minute.
+- **Windows:** dublu-click pe **`START-Windows.bat`**
+- **Mac:** dublu-click pe **`START-Mac.command`** (in Finder)
+- **Linux:** dublu-click pe **`START-Linux.sh`** (sau in Terminal: `bash START-Linux.sh`)
 
----
+**Prima data** se instaleaza singur (1-2 minute). Dupa aceea porneste in cateva
+secunde si se **deschide singur in browser** la `http://localhost:8000`.
 
-## Pasul 2 — Porneste panoul
+De fiecare data cand vrei sa-l folosesti, deschizi **acelasi fisier**.
 
-**Pe Windows:** dublu-click pe **`start.bat`**.
-**Pe Mac/Linux:** `bash start.sh`.
+> **Prima data, in browser:** apasa **⚙ Setari** (sus), lipeste **cheia Anthropic**
+> in casuta si apasa **Salveaza**. Gata — nu atingi niciun fisier. Tot de acolo pui
+> si cheile de Instagram/imgbb, cand vrei sa postezi.
 
-Se **deschide singur in browser** la `http://localhost:8000`. Gata — de aici faci
-totul cu butoane.
+> **Mac — daca zice „nu poate fi deschis":** click-dreapta pe fisier → *Open* →
+> *Open* (o singura data, ca sa-l accepte).
 
-> **Prima data:** apasa **⚙ Setari** (sus) si lipeste **cheia Anthropic** in casuta.
-> Apesi **Salveaza** si gata — nu trebuie sa intri in niciun fisier. Tot acolo pui
-> si cheile de Instagram/imgbb cand vrei sa postezi.
-
-> Pe telefon: pe telefon deschizi `http://IP-UL-CALCULATORULUI:8000`
-> (IP-ul il vezi in setarile de retea; telefonul trebuie sa fie pe acelasi WiFi).
+> **Pe telefon:** deschizi `http://IP-UL-CALCULATORULUI:8000` (telefonul pe acelasi
+> WiFi; IP-ul il vezi in setarile de retea ale calculatorului).
 
 ---
 

@@ -10,10 +10,12 @@ si **Instagram** — cu un pas obligatoriu de **aprobare umana** inainte de post
 
 ## 🚀 Cel mai usor mod (fara programare)
 
-Nu stii sa programezi? Vezi **[GHID.md](GHID.md)**.
+Nu stii sa programezi? Vezi **[GHID.md](GHID.md)**. Un singur fisier de pornire —
+la prima rulare instaleaza singur, apoi doar porneste:
 
-- **Windows:** dublu-click pe `setup.bat`, apoi pe `start.bat`.
-- **Mac/Linux:** `bash setup.sh`, apoi `bash start.sh`.
+- **Windows:** dublu-click pe `START-Windows.bat`
+- **Mac:** dublu-click pe `START-Mac.command`
+- **Linux:** `bash START-Linux.sh`
 
 Panoul se **deschide singur in browser**. Cheile le pui direct din pagina
 **⚙ Setari** (fara sa atingi niciun fisier). Apoi faci totul din pagina web (si de
