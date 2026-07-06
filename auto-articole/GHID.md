@@ -1,0 +1,99 @@
+# Ghid pas cu pas (pentru oricine)
+
+Acest ghid te invata sa folosesti programul **fara sa stii sa programezi**.
+Dupa instalare, faci totul dintr-o pagina web — inclusiv de pe telefon.
+
+---
+
+## Ce iti trebuie (o singura data)
+
+1. **Un calculator** cu Python 3.10+ (Windows, Mac sau Linux).
+   - Verifici scriind in Terminal: `python3 --version`
+   - Daca nu ai, descarca de la https://www.python.org/downloads/
+2. **O cheie Anthropic** (ca sa scrie articolele):
+   - Intra pe https://console.anthropic.com/ → *API Keys* → *Create key*
+   - Copiaza cheia (incepe cu `sk-ant-...`). O lipesti la instalare.
+3. *(Optional, doar pentru Instagram)* un cont Instagram **Business/Creator** si
+   o cheie gratuita de la https://imgbb.com/ (pentru gazduirea imaginilor).
+
+---
+
+## Pasul 1 — Instalare (o singura comanda)
+
+Deschide un Terminal in folderul `auto-articole` si scrie:
+
+```bash
+bash setup.sh
+```
+
+Scriptul face tot singur: pregateste mediul, instaleaza ce trebuie, iti cere
+cheia Anthropic si o salveaza. Dureaza 1-2 minute.
+
+---
+
+## Pasul 2 — Porneste panoul
+
+```bash
+bash start.sh
+```
+
+Vei vedea un mesaj cu o adresa, de ex. `http://localhost:8000`.
+**Deschide adresa in browser.** Gata — de aici faci totul cu butoane.
+
+> Pe telefon: pe telefon deschizi `http://IP-UL-CALCULATORULUI:8000`
+> (IP-ul il vezi in setarile de retea; telefonul trebuie sa fie pe acelasi WiFi).
+
+---
+
+## Pasul 3 — Folosire zilnica (doar clickuri)
+
+In pagina:
+
+1. **➕ Articol nou** → apesi **Genereaza**.
+   (Poti scrie un subiect, sau lasi gol si alege singur.)
+   Pagina se reincarca singura cat se scrie articolul (~1 minut).
+2. Apesi pe titlul articolului ca sa-l **citesti** intreg + imaginea.
+3. Daca e bun → **✔ Aproba**. Daca nu → **✖ Respinge**.
+4. Dupa aprobare apare butonul **▲ Publica**.
+
+Atat. Nu atingi niciodata linia de comanda dupa pornire.
+
+---
+
+## Pasul 4 — Ca sa poti PUBLICA (o singura data)
+
+Publicarea are nevoie de cateva chei, puse in fisierul `.env`:
+
+### Instagram
+- `IG_ACCESS_TOKEN` si `IG_BUSINESS_ACCOUNT_ID` — din contul tau de dezvoltator
+  Facebook/Instagram (cont Business/Creator legat de o Pagina).
+- `IMGBB_API_KEY` — cheie gratuita de la https://imgbb.com/ (pentru imagini).
+  In `config.yaml` lasi `image_host: provider: imgbb`.
+
+### Patreon
+- Patreon **nu permite postare automata** (nu au buton API pentru asta).
+- Programul iti face un fisier gata de lipit in folderul `out/`. Il deschizi,
+  copiezi tot, si il lipesti in editorul de postari Patreon. Un singur copy-paste.
+
+> Fara aceste chei, tot poti **genera si aproba** articole — doar publicarea
+> automata pe Instagram e blocata pana le pui.
+
+---
+
+## Intrebari frecvente
+
+**Trebuie sa stiu sa programez?** Nu. Doua comenzi la instalare, apoi doar butoane.
+
+**Costa?** Generarea foloseste API-ul Anthropic (platesti per articol, cativa
+centi). imgbb si Instagram sunt gratuite.
+
+**De ce cere aprobare?** E politica/actualitate — o eroare factuala nu trebuie sa
+ajunga automat la public. Tu confirmi inainte.
+
+**Cum inchid programul?** In Terminal apesi `Ctrl + C`.
+
+**Vreau sa se genereze singur zilnic.** Se poate cu un „cron" — vezi README,
+sectiunea *Automatizare*. Tot tu aprobi de pe telefon.
+
+**Ceva nu merge.** Uita-te la mesajul rosu din pagina (spune exact ce lipseste,
+de obicei o cheie neintrodusa in `.env`).

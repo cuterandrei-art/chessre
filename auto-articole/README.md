@@ -8,6 +8,18 @@ si **Instagram** — cu un pas obligatoriu de **aprobare umana** inainte de post
 > Pentru continut politic, aprobarea umana e plasa de siguranta impotriva
 > erorilor factuale care ar ajunge direct la public.
 
+## 🚀 Cel mai usor mod (fara programare)
+
+Nu stii sa programezi? Vezi **[GHID.md](GHID.md)**. Pe scurt, doua comenzi:
+
+```bash
+bash setup.sh     # instaleaza tot si iti cere cheia Anthropic (o data)
+bash start.sh     # porneste panoul -> deschizi http://localhost:8000
+```
+
+Apoi faci totul din pagina web (si de pe telefon): apesi **Genereaza**, citesti,
+**Aprobi**, **Publici**. Nu mai atingi terminalul.
+
 ## Ce face
 
 - Genereaza un articol complet (titlu, corp, rezumat, hashtag-uri, surse) pe un

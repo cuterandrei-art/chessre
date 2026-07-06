@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import threading
 from functools import wraps
 
 from flask import (
@@ -22,12 +23,32 @@ from flask import (
 
 from .. import review, storage
 from ..config import ROOT, load_config
+from ..log import get_logger
 from ..models import STATUS_APPROVED
-from ..service import publish_draft
+from ..service import create_draft, publish_draft
+
+log = get_logger(__name__)
+
+# Stare pentru generarea in fundal (butonul din dashboard nu blocheaza pagina).
+_jobs = {"running": 0, "errors": []}
+_lock = threading.Lock()
+
+
+def _run_generate(cfg, topic: str) -> None:
+    try:
+        create_draft(cfg, topic=topic or None)
+    except Exception as exc:  # noqa: BLE001
+        log.error("Generare esuata: %s", exc)
+        with _lock:
+            _jobs["errors"].append(str(exc))
+    finally:
+        with _lock:
+            _jobs["running"] -= 1
 
 BASE = """
 <!doctype html><html lang="ro"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{% if refresh %}<meta http-equiv="refresh" content="6">{% endif %}
 <title>auto-articole</title>
 <style>
 :root{color-scheme:dark}
@@ -52,7 +73,17 @@ input{padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a
 """
 
 LIST = """
-{% if not drafts %}<p class="muted">Niciun draft. Genereaza cu <code>autoart generate</code>.</p>{% endif %}
+<div class="card">
+  <form method="post" action="{{url_for('do_generate')}}">
+    <div class="title">➕ Articol nou</div>
+    <input name="topic" placeholder="Subiect (optional — altfel alege singur)"
+           style="width:100%;box-sizing:border-box;margin:8px 0">
+    <button class="b-publish">Genereaza</button>
+  </form>
+</div>
+{% if generating %}<div class="card">⏳ Se genereaza un articol... pagina se reincarca singura.</div>{% endif %}
+{% for e in errors %}<div class="card" style="border:1px solid #b91c1c">⚠ Eroare: {{e}}</div>{% endfor %}
+{% if not drafts %}<p class="muted">Niciun draft inca. Apasa „Genereaza" mai sus.</p>{% endif %}
 {% for d in drafts %}
 <div class="card">
   <span class="badge {{d.status}}">{{d.status}}</span>
@@ -98,9 +129,9 @@ def create_app() -> Flask:
     cfg = load_config()
     password = os.environ.get("DASHBOARD_PASSWORD", "")
 
-    def render(body: str, **ctx) -> str:
+    def render(body: str, refresh: bool = False, **ctx) -> str:
         inner = render_template_string(body, **ctx)
-        return render_template_string(BASE, body=inner)
+        return render_template_string(BASE, body=inner, refresh=refresh)
 
     def protected(fn):
         @wraps(fn)
@@ -126,7 +157,26 @@ def create_app() -> Flask:
     @app.route("/")
     @protected
     def index():
-        return render(LIST, drafts=storage.list_drafts())
+        with _lock:
+            generating = _jobs["running"] > 0
+            errors = list(_jobs["errors"])
+            _jobs["errors"].clear()
+        return render(
+            LIST,
+            refresh=generating,
+            drafts=storage.list_drafts(),
+            generating=generating,
+            errors=errors,
+        )
+
+    @app.route("/generate", methods=["POST"])
+    @protected
+    def do_generate():
+        topic = request.form.get("topic", "").strip()
+        with _lock:
+            _jobs["running"] += 1
+        threading.Thread(target=_run_generate, args=(cfg, topic), daemon=True).start()
+        return redirect(url_for("index"))
 
     @app.route("/d/<draft_id>")
     @protected
@@ -170,7 +220,10 @@ def main() -> None:
     app = create_app()
     host = cfg.dashboard.get("host", "127.0.0.1")
     port = int(cfg.dashboard.get("port", 8000))
-    app.run(host=host, port=port)
+    print(f"\n  Panoul de aprobare ruleaza la:  http://localhost:{port}\n")
+    print("  Deschide adresa in browser (sau pe telefon, cu IP-ul calculatorului).")
+    print("  Opreste cu Ctrl+C.\n")
+    app.run(host=host, port=port, threaded=True)
 
 
 if __name__ == "__main__":
