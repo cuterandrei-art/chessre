@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>auto-articole</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#0f172a;color:#f8fafc;line-height:1.5}
+  header{background:#1e293b;padding:14px 20px;font-weight:700;font-size:18px;position:sticky;top:0;z-index:5}
+  main{max-width:820px;margin:0 auto;padding:16px 20px 60px}
+  .card{background:#1e293b;border-radius:14px;padding:18px;margin:14px 0}
+  h2{margin:0 0 10px;font-size:17px}
+  h3{margin:16px 0 6px;color:#38bdf8}
+  label{display:block;margin:10px 0 4px;font-size:14px;color:#cbd5e1}
+  input,select,textarea{width:100%;padding:11px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#fff;font-family:inherit;font-size:15px}
+  textarea{min-height:80px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:140px}
+  button{font-size:15px;padding:12px 18px;border:0;border-radius:10px;color:#fff;cursor:pointer;margin:6px 6px 0 0}
+  .primary{background:#2563eb}.accent{background:#059669}.ghost{background:#475569}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .muted{color:#94a3b8;font-size:13px}
+  .warn{border:1px solid #f59e0b;background:#1e293b}
+  .err{border:1px solid #b91c1c;background:#2a1414;white-space:pre-wrap;word-break:break-word}
+  pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;background:#0b1220;padding:12px;border-radius:8px}
+  canvas{max-width:100%;border-radius:10px;margin-top:10px;background:#0b1220}
+  .tabs button{background:#334155}
+  .tabs button.on{background:#2563eb}
+  a{color:#38bdf8}
+  .hidden{display:none}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>📰 auto-articole <span class="muted" style="font-weight:400">— scrie articole de politica & relatii internationale</span></header>
+<main>
+
+  <!-- SETARI -->
+  <div class="card">
+    <h2>⚙ Setari</h2>
+    <label>Cheia Anthropic (obligatorie — o iei de la <a href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a>)</label>
+    <input id="key" type="password" placeholder="sk-ant-...">
+    <div class="row">
+      <div>
+        <label>Model</label>
+        <select id="model">
+          <option value="claude-opus-4-8">Opus 4.8 (cel mai bun)</option>
+          <option value="claude-sonnet-5">Sonnet 5 (mai ieftin/rapid)</option>
+          <option value="claude-haiku-4-5">Haiku 4.5 (cel mai ieftin)</option>
+        </select>
+      </div>
+      <div>
+        <label>Efort</label>
+        <select id="effort">
+          <option value="high">high</option>
+          <option value="medium">medium</option>
+          <option value="low">low</option>
+        </select>
+      </div>
+    </div>
+    <label style="margin-top:12px"><input type="checkbox" id="websearch" checked style="width:auto"> Cauta pe web (mai actual; mai lent)</label>
+    <button class="ghost" id="saveKey">💾 Salveaza cheia (pe acest calculator)</button>
+    <span id="keyState" class="muted"></span>
+  </div>
+
+  <!-- GENERARE -->
+  <div class="card">
+    <h2>Scrie un articol</h2>
+    <label>Subiect (lasa gol ca sa aleaga singur unul de actualitate)</label>
+    <input id="topic" placeholder="ex: Alegerile din Republica Moldova">
+    <button class="primary" id="btnWrite">✍️ Scrie articol</button>
+    <button class="accent" id="btnAuto">🔎 Gaseste subiect de actualitate + scrie</button>
+    <div id="status" class="muted" style="margin-top:10px"></div>
+  </div>
+
+  <div id="error" class="card err hidden"></div>
+
+  <!-- REZULTAT -->
+  <div id="result" class="card hidden">
+    <div class="tabs">
+      <button data-lang="ro" class="on">Romana</button>
+      <button data-lang="en">Engleza</button>
+    </div>
+    <div id="article"></div>
+    <div style="margin-top:14px">
+      <button class="ghost" id="copyAll">📋 Copiaza tot (pentru Patreon)</button>
+      <button class="ghost" id="copyCaption">📋 Copiaza descriere (pentru Instagram)</button>
+    </div>
+    <h3>Imagine pentru Instagram</h3>
+    <canvas id="card" width="1080" height="1350"></canvas>
+    <div><button class="ghost" id="dlImg">⬇️ Descarca imaginea</button></div>
+  </div>
+
+  <div class="card warn">
+    <b>De retinut:</b> continutul e generat de AI — <b>verifica faptele</b> inainte
+    sa postezi. Postarea o faci manual: copiezi textul/descrierea si descarci imaginea.
+    Cheia ta ramane doar pe acest calculator (in browser), nu se trimite nicaieri altundeva decat catre Anthropic.
+  </div>
+
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const API = 'https://api.anthropic.com/v1/messages';
+let current = null;      // articolul curent {topic, articles:{ro,en}}
+let lang = 'ro';
+
+// ---- Setari persistente ----
+function loadSettings(){
+  $('#key').value = localStorage.getItem('ant_key') || '';
+  $('#model').value = localStorage.getItem('ant_model') || 'claude-opus-4-8';
+  $('#effort').value = localStorage.getItem('ant_effort') || 'high';
+  $('#websearch').checked = localStorage.getItem('ant_web') !== '0';
+  $('#keyState').textContent = $('#key').value ? '✔ cheie salvata' : '';
+}
+$('#saveKey').onclick = () => {
+  localStorage.setItem('ant_key', $('#key').value.trim());
+  localStorage.setItem('ant_model', $('#model').value);
+  localStorage.setItem('ant_effort', $('#effort').value);
+  localStorage.setItem('ant_web', $('#websearch').checked ? '1' : '0');
+  $('#keyState').textContent = '✔ salvat';
+};
+['model','effort'].forEach(id => $('#'+id).onchange = () => localStorage.setItem('ant_'+id, $('#'+id).value));
+$('#websearch').onchange = () => localStorage.setItem('ant_web', $('#websearch').checked ? '1' : '0');
+
+// ---- Apel Claude (direct din browser) ----
+async function claude(body){
+  const res = await fetch(API, {
+    method:'POST',
+    headers:{
+      'x-api-key': localStorage.getItem('ant_key') || $('#key').value.trim(),
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true',
+      'content-type':'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    const t = await res.text();
+    throw new Error('Eroare API ('+res.status+'):\n'+t);
+  }
+  return res.json();
+}
+
+async function run(messages, system){
+  const tools = $('#websearch').checked ? [{type:'web_search_20260209', name:'web_search'}] : undefined;
+  let msgs = messages.slice();
+  for(let i=0;i<6;i++){
+    const body = {
+      model: $('#model').value,
+      max_tokens: 12000,
+      thinking:{type:'adaptive'},
+      output_config:{effort: $('#effort').value},
+      messages: msgs
+    };
+    if(system) body.system = system;
+    if(tools) body.tools = tools;
+    const data = await claude(body);
+    if(data.stop_reason === 'refusal') throw new Error('Cererea a fost refuzata de siguranta. Reformuleaza subiectul.');
+    if(data.stop_reason === 'pause_turn'){ msgs = msgs.concat([{role:'assistant', content:data.content}]); continue; }
+    return data;
+  }
+  throw new Error('Prea multe reluari (web search). Incearca fara „cauta pe web".');
+}
+
+function textOf(data){
+  return (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+}
+function extractJson(t){
+  const m = t.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/);
+  let s = m ? m[1] : t;
+  if(!m){ const a=s.indexOf('{'), b=s.lastIndexOf('}'); if(a>-1&&b>-1) s=s.slice(a,b+1); }
+  return JSON.parse(s);
+}
+
+// ---- Descoperire subiect ----
+async function discoverTopic(){
+  const data = await run([{role:'user', content:
+    'Cauta pe web cele mai importante si actuale subiecte de interes public din '+
+    'politica interna Romania, Uniunea Europeana, relatii internationale, securitate si politica SUA. '+
+    'Prefera evenimente din ultimele zile. Returneaza EXCLUSIV un bloc JSON: '+
+    '```json\\n{"topics":["subiect concret 1","subiect concret 2","subiect concret 3"]}\\n```'
+  }]);
+  const j = extractJson(textOf(data));
+  return (j.topics||[])[0] || null;
+}
+
+// ---- Scriere articol ----
+async function writeArticle(topic){
+  const system =
+    'Esti jurnalist si analist de politica si relatii internationale. Ton analitic, '+
+    'echilibrat, factual; explica contextul; prezinta mai multe perspective cand subiectul e disputat. '+
+    'Scrie in romana SI engleza, ~700 de cuvinte pe limba. Daca ai cautat surse, citeaza-le real, nu inventa.';
+  const user =
+    'Scrie un articol complet despre: '+topic+'.\n'+
+    'Raspunde EXCLUSIV cu un bloc JSON:\n'+
+    '```json\n{"topic":"...","articles":{'+
+    '"ro":{"title":"","body":"","summary":"","hashtags":["#.."],"image_caption":"","sources":[]},'+
+    '"en":{"title":"","body":"","summary":"","hashtags":["#.."],"image_caption":"","sources":[]}}}\n```';
+  const data = await run([{role:'user', content:user}], system);
+  return extractJson(textOf(data));
+}
+
+// ---- UI ----
+function setBusy(on, msg){
+  $('#btnWrite').disabled = on; $('#btnAuto').disabled = on;
+  $('#status').innerHTML = on ? '<span class="spin"></span>'+(msg||'Lucrez...') : (msg||'');
+}
+function showError(e){
+  $('#error').textContent = (e && e.message) ? e.message : String(e);
+  $('#error').classList.remove('hidden');
+}
+function clearError(){ $('#error').classList.add('hidden'); }
+
+function renderArticle(){
+  if(!current) return;
+  const a = current.articles[lang] || Object.values(current.articles)[0];
+  const src = (a.sources||[]).map(s=>'<a href="'+s+'" target="_blank" rel="noopener">'+s+'</a>').join('<br>');
+  $('#article').innerHTML =
+    '<h3>'+esc(a.title)+'</h3>'+
+    '<p class="muted">'+esc(a.summary||'')+'</p>'+
+    '<pre>'+esc(a.body||'')+'</pre>'+
+    (a.hashtags&&a.hashtags.length?'<p class="muted">'+esc(a.hashtags.join(' '))+'</p>':'')+
+    (src?'<p class="muted">Surse:<br>'+src+'</p>':'');
+  drawCard(a);
+}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+// ---- Card imagine (canvas) ----
+function wrap(ctx, text, x, y, maxW, lh){
+  text.split('\n').forEach(par=>{
+    let line=''; const words=par.split(' ');
+    for(const w of words){
+      const test=line?line+' '+w:w;
+      if(ctx.measureText(test).width>maxW && line){ ctx.fillText(line,x,y); y+=lh; line=w; }
+      else line=test;
+    }
+    ctx.fillText(line,x,y); y+=lh;
+  });
+  return y;
+}
+function drawCard(a){
+  const c=$('#card'), ctx=c.getContext('2d');
+  ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,1080,1350);
+  ctx.fillStyle='#38bdf8'; ctx.fillRect(90,90,120,14);
+  ctx.fillStyle='#f8fafc'; ctx.font='bold 64px system-ui,sans-serif';
+  let y=wrap(ctx, a.title||'', 90, 230, 900, 78);
+  ctx.fillStyle='#38bdf8'; ctx.font='38px system-ui,sans-serif';
+  wrap(ctx, a.image_caption||a.summary||'', 90, y+40, 900, 52);
+  ctx.fillStyle='#f8fafc'; ctx.font='bold 30px system-ui,sans-serif';
+  ctx.fillText((a.language||lang||'ro').toUpperCase(), 90, 1260);
+}
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); lang=b.dataset.lang; renderArticle();
+});
+
+// butoane
+$('#btnWrite').onclick = () => go(false);
+$('#btnAuto').onclick  = () => go(true);
+async function go(auto){
+  clearError();
+  if(!($('#key').value.trim() || localStorage.getItem('ant_key'))){ showError('Pune intai cheia Anthropic in Setari si apasa Salveaza.'); return; }
+  try{
+    let topic = $('#topic').value.trim();
+    if(auto){
+      setBusy(true,'Caut un subiect de actualitate...');
+      topic = await discoverTopic();
+      $('#topic').value = topic || '';
+    }
+    setBusy(true, topic ? 'Scriu despre: '+topic+' ...' : 'Scriu articolul...');
+    current = await writeArticle(topic || 'un subiect de actualitate din relatii internationale');
+    lang='ro';
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on', x.dataset.lang==='ro'));
+    renderArticle();
+    $('#result').classList.remove('hidden');
+    setBusy(false,'✔ Gata. Verifica faptele, apoi copiaza si posteaza.');
+  }catch(e){ setBusy(false,''); showError(e); }
+}
+
+// copiere / descarcare
+$('#copyAll').onclick = () => {
+  const a=current.articles[lang]; const s=(a.sources||[]).map(x=>'- '+x).join('\n');
+  const t='# '+a.title+'\n\n'+a.body+(s?'\n\nSurse:\n'+s:'')+'\n\n'+(a.hashtags||[]).join(' ');
+  navigator.clipboard.writeText(t); $('#copyAll').textContent='✔ Copiat';
+  setTimeout(()=>$('#copyAll').textContent='📋 Copiaza tot (pentru Patreon)',1500);
+};
+$('#copyCaption').onclick = () => {
+  const a=current.articles[lang];
+  navigator.clipboard.writeText(a.title+'\n\n'+(a.summary||'')+'\n\n'+(a.hashtags||[]).join(' '));
+  $('#copyCaption').textContent='✔ Copiat';
+  setTimeout(()=>$('#copyCaption').textContent='📋 Copiaza descriere (pentru Instagram)',1500);
+};
+$('#dlImg').onclick = () => {
+  $('#card').toBlob(b=>{
+    const u=URL.createObjectURL(b), l=document.createElement('a');
+    l.href=u; l.download='articol_'+lang+'.png'; l.click(); URL.revokeObjectURL(u);
+  });
+};
+
+loadSettings();
+</script>
+</body>
+</html>
